@@ -147,6 +147,24 @@ window_visible_ranges(struct window_pane *base_wp, int px, int py, u_int width,
 		if (!found_self || !window_pane_is_visible(wp))
 			continue;
 
+		/*
+		 * A shaded pane obscures only its header row: the cells of
+		 * the body must still be drawn when the panes below them
+		 * change.
+		 */
+		if (window_pane_is_shaded(wp)) {
+			if (py != wp->yoff - 1)
+				continue;
+			tb = bb = wp->yoff - 1;
+			lb = wp->xoff > 0 ? wp->xoff - 1 : 0;
+			rb = wp->xoff + (int)wp->sx;
+			if (rb > (int)w->sx)
+				rb = w->sx - 1;
+			if (lb <= rb)
+				window_visible_ranges_remove(r, lb, rb - lb + 1);
+			continue;
+		}
+
 		tb = wp->yoff > 0 ? wp->yoff - 1 : 0;
 		bb = wp->yoff + (int)wp->sy;
 		if (py < tb || py > bb)

@@ -2102,6 +2102,10 @@ window_pane_set_prompt(struct window_pane *wp, struct client *c,
 	struct prompt_create_data	 pd;
 	struct window_pane_prompt	*wpp;
 
+	/* A prompt is drawn inside the pane, so it cannot stay shaded. */
+	if (window_pane_is_shaded(wp))
+		window_pane_set_shaded(wp, 0);
+
 	if (c != NULL)
 		s = c->session;
 
@@ -2293,6 +2297,7 @@ window_pane_copy_key(struct window_pane *wp, key_code key)
 		    loop->fd != -1 &&
 		    (~loop->flags & PANE_INPUTOFF) &&
 		    window_pane_is_visible(loop) &&
+		    !window_pane_is_shaded(loop) &&
 		    options_get_number(loop->options, "synchronize-panes"))
 			input_key_pane(loop, key, NULL);
 	}
@@ -2334,6 +2339,8 @@ window_pane_key(struct window_pane *wp, struct client *c, struct session *s,
 		 */
 		if (KEYC_IS_TYPE(key, KEYC_TYPE_MOUSEMOVE))
 			return (0);
+		if (!(KEYC_IS_MOUSE(key)) && window_pane_is_shaded(wp))
+			window_pane_set_shaded(wp, 0);
 		if (wme->mode->key != NULL && c != NULL) {
 			key &= ~KEYC_MASK_FLAGS;
 			wme->mode->key(wme, c, s, wl, key, m);

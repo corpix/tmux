@@ -94,6 +94,15 @@ cmd_shade_pane_exec(struct cmd *self, struct cmdq_item *item)
 		return (CMD_RETURN_NORMAL);
 	}
 
+	/* The header row must be inside the window. */
+	if (wp->yoff == 0) {
+		if (!mouse) {
+			cmdq_error(item, "pane's header is outside the window");
+			return (CMD_RETURN_ERROR);
+		}
+		return (CMD_RETURN_NORMAL);
+	}
+
 	/*
 	 * From a mouse binding, only act on a click on the pane's header row
 	 * and stay silent otherwise, so the default double click binding can
