@@ -826,6 +826,13 @@ layout_fix_panes(struct window *w, struct window_pane *skip)
 				wp->flags |= PANE_REDRAWSCROLLBAR;
 			changed = 1;
 		}
+
+		/*
+		 * A shaded pane whose header row left the window would be
+		 * fully invisible and unreachable.
+		 */
+		if (window_pane_is_shaded(wp) && wp->yoff == 0)
+			window_pane_set_shaded(wp, 0);
 	}
 	if (changed)
 		redraw_invalidate_scene(w);

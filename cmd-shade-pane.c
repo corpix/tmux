@@ -103,6 +103,15 @@ cmd_shade_pane_exec(struct cmd *self, struct cmdq_item *item)
 		return (CMD_RETURN_NORMAL);
 	}
 
+	/* An open prompt is drawn inside the pane. */
+	if (wp->prompt != NULL) {
+		if (!mouse) {
+			cmdq_error(item, "pane has an open prompt");
+			return (CMD_RETURN_ERROR);
+		}
+		return (CMD_RETURN_NORMAL);
+	}
+
 	/*
 	 * From a mouse binding, only act on a click on the pane's header row
 	 * and stay silent otherwise, so the default double click binding can
