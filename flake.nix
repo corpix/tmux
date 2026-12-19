@@ -31,6 +31,7 @@
           clang-tools
           gdb
           valgrind
+          perl
           pkg-config
           autoreconfHook
           bison
@@ -116,6 +117,7 @@
         devShells.default = mkShell {
           packages = [
             clang-tools
+            perl
             treefmtEval.config.build.wrapper
           ]
           ++ lib.optionals stdenv.hostPlatform.isLinux [
