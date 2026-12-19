@@ -231,6 +231,10 @@ layout_make_leaf(struct layout_cell *lc, struct window_pane *wp)
 
 	wp->layout_cell = lc;
 	lc->wp = wp;
+
+	/* A pane in a tiled cell cannot stay shaded. */
+	if (~(lc->flags) & LAYOUT_CELL_FLOATING)
+		wp->flags &= ~(PANE_SHADED|PANE_RESHADE);
 }
 
 /* Make a cell a node cell. */
@@ -1447,11 +1451,6 @@ layout_assign_pane(struct layout_cell *lc, struct window_pane *wp,
     int do_not_resize)
 {
 	layout_make_leaf(lc, wp);
-
-	/* A pane in a tiled cell cannot stay shaded. */
-	if (~(lc->flags) & LAYOUT_CELL_FLOATING)
-		wp->flags &= ~(PANE_SHADED|PANE_RESHADE);
-
 	if (do_not_resize)
 		layout_fix_panes(wp->window, wp);
 	else
