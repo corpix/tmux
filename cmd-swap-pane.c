@@ -148,6 +148,11 @@ cmd_swap_pane_exec(struct cmd *self, struct cmdq_item *item)
 	dst_lc->wp = src_wp;
 	src_wp->layout_cell = dst_lc;
 
+	if (~(src_lc->flags) & LAYOUT_CELL_FLOATING)
+		dst_wp->flags &= ~(PANE_SHADED|PANE_RESHADE);
+	if (~(dst_lc->flags) & LAYOUT_CELL_FLOATING)
+		src_wp->flags &= ~(PANE_SHADED|PANE_RESHADE);
+
 	src_wp->window = dst_w;
 	options_set_parent(src_wp->options, dst_w->options);
 	src_wp->flags |= (PANE_STYLECHANGED|PANE_THEMECHANGED);

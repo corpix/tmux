@@ -1448,6 +1448,8 @@ struct window_pane {
 #define PANE_UTMP 0x800000
 #define PANE_SYNCSEEN 0x1000000
 #define PANE_VISIBLE 0x2000000
+#define PANE_SHADED 0x4000000
+#define PANE_RESHADE 0x8000000
 
 	u_int		 visible_scenes;
 	uint64_t	 visible_scene_generation;
@@ -4077,6 +4079,8 @@ struct style_range *window_pane_status_get_range(struct window_pane *, u_int,
 int		 window_pane_is_floating(struct window_pane *);
 int		 window_pane_is_floating_and_unzoomed(struct window_pane *);
 int		 window_pane_is_floating_with_hidden(struct window_pane *);
+int		 window_pane_is_shaded(struct window_pane *);
+void		 window_pane_set_shaded(struct window_pane *, int);
 void		 window_redraw_floating_pane(struct window_pane *, int, int,
 		     int, int);
 

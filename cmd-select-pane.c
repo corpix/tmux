@@ -155,6 +155,7 @@ cmd_select_pane_exec(struct cmd *self, struct cmdq_item *item)
 	struct session		*s = target->s;
 	struct window_pane	*wp = target->wp, *lastwp;
 	struct options		*oo = wp->options;
+	struct mouse_event	*m;
 	char			*title;
 	const char		*style, *Tflag;
 	struct options_entry	*o;
@@ -190,6 +191,10 @@ cmd_select_pane_exec(struct cmd *self, struct cmdq_item *item)
 				visible = window_pane_is_visible(lastwp);
 			if (!visible && window_push_zoom(w, 0, Zflag))
 				server_redraw_window(w);
+			if (window_pane_is_shaded(lastwp)) {
+				window_pane_set_shaded(lastwp, 0);
+				lastwp->flags |= PANE_RESHADE;
+			}
 			window_redraw_active_switch(w, lastwp, 1);
 			if (window_set_active_pane(w, lastwp, 1)) {
 				cmd_find_from_winlink(current, wl, 0);
@@ -281,6 +286,21 @@ cmd_select_pane_exec(struct cmd *self, struct cmdq_item *item)
 		visible = 1;
 	else
 		visible = window_pane_is_visible(wp);
+
+	/*
+	 * Selecting a shaded pane with the keyboard unshades it until it
+	 * loses focus again; mouse selection (select-pane -t= from a header
+	 * click) keeps it shaded so a following double click can toggle it.
+	 */
+	m = &cmdq_get_event(item)->m;
+	if (window_pane_is_shaded(wp) &&
+	    !(m->valid && args_has(args, 't') &&
+	    (strcmp(args_get(args, 't'), "=") == 0 ||
+	    strcmp(args_get(args, 't'), "{mouse}") == 0))) {
+		window_pane_set_shaded(wp, 0);
+		wp->flags |= PANE_RESHADE;
+	}
+
 	if (!visible && window_push_zoom(w, 0, Zflag))
 		server_redraw_window(w);
 	window_redraw_active_switch(w, wp, 1);

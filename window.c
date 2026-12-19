@@ -658,6 +658,12 @@ window_pane_contains(struct window_pane *wp, u_int x, u_int y)
 	if (!window_pane_is_visible(wp))
 		return (0);
 
+	if (window_pane_is_shaded(wp)) {
+		if ((int)x < wp->xoff - 1 || x > wp->xoff + wp->sx)
+			return (0);
+		return ((int)y == wp->yoff - 1);
+	}
+
 	window_pane_full_size_offset(wp, &xoff, &yoff, &sx, &sy);
 	if (!window_pane_is_floating_and_unzoomed(wp)) {
 		if ((int)x < xoff || x > xoff + sx)
@@ -776,6 +782,12 @@ window_set_active_pane(struct window *w, struct window_pane *wp, int notify)
 	w->active = wp;
 	w->active->active_point = next_active_point++;
 	w->active->flags |= PANE_CHANGED;
+
+	/* A pane unshaded by keyboard selection is shaded again on blur. */
+	if (lastwp != NULL &&
+	    (lastwp->flags & PANE_RESHADE) &&
+	    window_pane_is_floating(lastwp))
+		window_pane_set_shaded(lastwp, 1);
 
 	if (options_get_number(global_options, "focus-events")) {
 		window_pane_update_focus(lastwp);
@@ -905,6 +917,8 @@ window_get_active_at(struct window *w, u_int x, u_int y)
 
 	TAILQ_FOREACH(wp, &w->z_index, zentry) {
 		if (!window_pane_is_visible(wp))
+			continue;
+		if (window_pane_is_shaded(wp))
 			continue;
 		window_pane_full_size_offset(wp, &xoff, &yoff, &sx, &sy);
 		if (!window_pane_is_floating_and_unzoomed(wp)) {
@@ -2330,6 +2344,14 @@ window_pane_key(struct window_pane *wp, struct client *c, struct session *s,
 	if (wp->fd == -1 || wp->flags & PANE_INPUTOFF)
 		return (0);
 
+	/*
+	 * Keys typed to a shaded pane unshade it so they are not lost. Mouse
+	 * keys do not: unbound mouse keys are also passed through here and
+	 * clicking the header of a shaded pane must keep it shaded.
+	 */
+	if (!(KEYC_IS_MOUSE(key)) && window_pane_is_shaded(wp))
+		window_pane_set_shaded(wp, 0);
+
 	if (input_key_pane(wp, key, m) != 0)
 		return (-1);
 
@@ -3223,6 +3245,8 @@ window_pane_get_pane_status(struct window_pane *wp)
 
 	if (!window_pane_is_floating_and_unzoomed(wp))
 		return (window_get_pane_status(wp->window));
+	if (wp->flags & PANE_SHADED)
+		return (PANE_STATUS_TOP);
 	if (window_pane_get_pane_lines(wp) == PANE_LINES_NONE)
 		return (PANE_STATUS_OFF);
 
@@ -3250,6 +3274,36 @@ window_pane_is_floating_and_unzoomed(struct window_pane *wp)
 	if (wp->flags & PANE_ZOOMED)
 		return (0);
 	return (window_pane_is_floating(wp));
+}
+
+int
+window_pane_is_shaded(struct window_pane *wp)
+{
+	if (~wp->flags & PANE_SHADED)
+		return (0);
+	return (window_pane_is_floating(wp));
+}
+
+void
+window_pane_set_shaded(struct window_pane *wp, int shaded)
+{
+	struct window	*w = wp->window;
+
+	if (shaded == window_pane_is_shaded(wp))
+		return;
+	if (shaded)
+		wp->flags |= PANE_SHADED;
+	else {
+		wp->flags &= ~PANE_SHADED;
+		wp->flags |= PANE_REDRAW;
+	}
+
+	/* A new shading state forgets any pending restore. */
+	wp->flags &= ~PANE_RESHADE;
+	wp->flags |= PANE_NEWSTATUS;
+	redraw_invalidate_scene(w);
+	server_redraw_window(w);
+	server_status_window(w);
 }
 
 int

@@ -738,8 +738,9 @@ redraw_mark_pane_borders(struct redraw_build_ctx *bctx, struct window_pane *wp,
 	int		pane_status, left, right, top, bottom, wx, wy;
 	int		mark_top, mark_bottom, mark_left, mark_right, mask = 0;
 	int		floating = window_pane_is_floating_and_unzoomed(wp);
+	int		shaded = window_pane_is_shaded(wp);
 
-	if (floating && pane_lines == PANE_LINES_NONE)
+	if (floating && pane_lines == PANE_LINES_NONE && !shaded)
 		return;
 	pane_status = window_pane_get_pane_status(wp);
 	if (bctx->border_type != PANE_BORDER_TYPE_JOINED)
@@ -777,6 +778,12 @@ redraw_mark_pane_borders(struct redraw_build_ctx *bctx, struct window_pane *wp,
 			mark_bottom = 0;
 		else if (pane_status == PANE_STATUS_BOTTOM)
 			mark_top = 0;
+	}
+
+	if (shaded) {
+		mark_left = 0;
+		mark_right = 0;
+		mark_bottom = 0;
 	}
 
 	if (mark_top) {
@@ -856,6 +863,11 @@ redraw_mark_pane(struct redraw_build_ctx *bctx, struct window_pane *wp)
 	}
 	if (sb_w != 0 && bctx->w->sb_pos == PANE_SCROLLBARS_LEFT)
 		sb_left = 1;
+
+	if (window_pane_is_shaded(wp)) {
+		redraw_mark_pane_borders(bctx, wp, 0, 0);
+		return;
+	}
 
 	redraw_mark_pane_inside(bctx, wp);
 	redraw_mark_pane_borders(bctx, wp, overlay ? 0 : sb_w, sb_left);

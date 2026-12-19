@@ -926,6 +926,17 @@ server_client_check_mouse_in_pane(struct window_pane *wp, int px, int py,
 	int			 bdr_left, has_border;
 	int			 sb_start, sb_end, sb_overlay;
 
+	if (window_pane_is_shaded(wp)) {
+		/* A shaded pane is only its header row. */
+		if (py == (u_int)wp->yoff - 1 &&
+		    px >= (u_int)wp->xoff - 1 &&
+		    px <= wp->xoff + wp->sx) {
+			*side = "Top";
+			goto border;
+		}
+		return (KEYC_MOUSE_LOCATION_NOWHERE);
+	}
+
 	pane_status = window_pane_get_pane_status(wp);
 	sb_overlay = window_pane_scrollbar_overlay(wp);
 	separate = window_border_type_is_separate(w);
@@ -2710,6 +2721,10 @@ server_client_reset_state(struct client *c)
 
 				r = window_visible_ranges(wp, cx, cy, 1, NULL);
 				if (!window_position_is_visible(r, cx))
+					cursor = 0;
+
+				/* A shaded pane only shows its header. */
+				if (window_pane_is_shaded(wp))
 					cursor = 0;
 
 				if (window_pane_scrollbar_overlay_visible(wp)) {
