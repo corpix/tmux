@@ -167,6 +167,12 @@ cmd_swap_pane_exec(struct cmd *self, struct cmdq_item *item)
 	dst_wp->xoff = xoff; dst_wp->yoff = yoff;
 	window_pane_resize(dst_wp, sx, sy);
 
+	/* A shaded pane whose header row left the window would be invisible. */
+	if (window_pane_is_shaded(src_wp) && src_wp->yoff <= 0)
+		window_pane_set_shaded(src_wp, 0);
+	if (window_pane_is_shaded(dst_wp) && dst_wp->yoff <= 0)
+		window_pane_set_shaded(dst_wp, 0);
+
 	/* Keep always-on-top panes above ordinary floating panes. */
 	if ((src_wp->flags ^ dst_wp->flags) & PANE_ALWAYSONTOP) {
 		window_fix_pane_zindex(src_w);

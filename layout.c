@@ -831,7 +831,7 @@ layout_fix_panes(struct window *w, struct window_pane *skip)
 		 * A shaded pane whose header row left the window would be
 		 * fully invisible and unreachable.
 		 */
-		if (window_pane_is_shaded(wp) && wp->yoff == 0)
+		if (window_pane_is_shaded(wp) && wp->yoff <= 0)
 			window_pane_set_shaded(wp, 0);
 	}
 	if (changed)
