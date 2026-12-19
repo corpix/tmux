@@ -413,8 +413,6 @@ cmd_join_pane_tile(struct cmdq_item *item, struct args *args, struct window *w,
 
 	memcpy(&lc->fg, &lc->g, sizeof lc->fg);
 
-	wp->flags &= ~(PANE_SHADED|PANE_RESHADE);
-
 	layout_insert_tiled_cell(w, lc);
 
 	TAILQ_REMOVE(&w->z_index, wp, zentry);

@@ -832,7 +832,8 @@ redraw_mark_pane_borders(struct redraw_build_ctx *bctx, struct window_pane *wp,
 	}
 
 	redraw_mark_border_status(bctx, wp, left, right, top, bottom);
-	redraw_mark_border_arrows(bctx, wp, left, right, top, bottom);
+	if (!shaded)
+		redraw_mark_border_arrows(bctx, wp, left, right, top, bottom);
 }
 
 /*

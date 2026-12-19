@@ -1447,6 +1447,11 @@ layout_assign_pane(struct layout_cell *lc, struct window_pane *wp,
     int do_not_resize)
 {
 	layout_make_leaf(lc, wp);
+
+	/* A pane in a tiled cell cannot stay shaded. */
+	if (~(lc->flags) & LAYOUT_CELL_FLOATING)
+		wp->flags &= ~(PANE_SHADED|PANE_RESHADE);
+
 	if (do_not_resize)
 		layout_fix_panes(wp->window, wp);
 	else
@@ -2429,6 +2434,8 @@ layout_restore_tiled_cell(struct window *w, struct layout_cell *lc)
 
 	if (parent == NULL) {
 		lc->flags &= ~LAYOUT_CELL_FLOATING;
+		if (lc->wp != NULL)
+			lc->wp->flags &= ~(PANE_SHADED|PANE_RESHADE);
 		layout_set_size(lc, w->sx, w->sy, 0, 0);
 		saved->sx = UINT_MAX;
 		return;
@@ -2475,6 +2482,8 @@ layout_restore_tiled_cell(struct window *w, struct layout_cell *lc)
 			layout_set_size(lc, parent->g.sx, size, 0, 0);
 	}
 	lc->flags &= ~LAYOUT_CELL_FLOATING;
+	if (lc->wp != NULL)
+		lc->wp->flags &= ~(PANE_SHADED|PANE_RESHADE);
 
 	if (changed)
 		parent->generation++;
