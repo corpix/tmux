@@ -81,13 +81,23 @@ wait_flag()
 	fail "pane_shaded_flag did not become $1"
 }
 
-# Floating pane content: fill rows so overwriting is visible.
-cat >"$FLOATER" <<'EOF'
+# Floating pane content: fill rows so overwriting is visible. After the
+# marker appears, print at a body row using an explicit cursor position so
+# the shaded-output-leak case can verify process output stays hidden.
+cat >"$FLOATER" <<EOF
 i=2
-while [ "$i" -le 9 ]; do
-	printf '\033[%d;3H%s' "$i" 'FFFFFFFFFFFFFFFFFF'
-	i=$((i + 1))
+while [ "\$i" -le 9 ]; do
+	printf '\033[%d;3H%s' "\$i" 'FFFFFFFFFFFFFFFFFF'
+	i=\$((i + 1))
 done
+while [ ! -f "$DIR/leak" ]; do
+	sleep 0.1
+done
+printf '\033[4;5HLEAKEDCURSOR'
+while [ ! -f "$DIR/leak2" ]; do
+	sleep 0.1
+done
+printf '\033[5;5HLEAKEDRESIZE'
 sleep 100
 EOF
 
@@ -198,5 +208,39 @@ $INNER select-pane -t "$UNDER_ID" || exit 1
 sleep 0.2
 [ "$($INNER display -p -t "$FLOAT" '#{pane_shaded_flag}')" = "0" ] ||
     fail "explicit unshade was unexpectedly restored"
+
+# Process output must not escape a shaded pane body (cursor moves / repaint).
+$INNER shade-pane -t "$FLOAT" || exit 1
+wait_flag 1
+wait_outer_lacks FFFFFFFFFF
+: >"$DIR/leak"
+i=0
+while [ "$i" -lt 50 ]; do
+	$OUTER capture-pane -p -t outer:0.0 >"$CAPTURE" 2>/dev/null || true
+	grep -q LEAKEDCURSOR "$CAPTURE" && fail "shaded pane output leaked into body"
+	sleep 0.1
+	i=$((i + 1))
+done
+
+# After unshade the pane is fully redrawn and the output becomes visible.
+$INNER shade-pane -u -t "$FLOAT" || exit 1
+wait_flag 0
+wait_outer_has LEAKEDCURSOR
+
+# Resize while shaded, then process repaint/output must also stay hidden.
+$INNER shade-pane -t "$FLOAT" || exit 1
+wait_flag 1
+$INNER resize-pane -t "$FLOAT" -x 22 -y 9 || exit 1
+: >"$DIR/leak2"
+i=0
+while [ "$i" -lt 50 ]; do
+	$OUTER capture-pane -p -t outer:0.0 >"$CAPTURE" 2>/dev/null || true
+	grep -q LEAKEDRESIZE "$CAPTURE" && fail "shaded pane output leaked after resize"
+	sleep 0.1
+	i=$((i + 1))
+done
+$INNER shade-pane -u -t "$FLOAT" || exit 1
+wait_flag 0
+wait_outer_has LEAKEDRESIZE
 
 exit 0
